@@ -1,44 +1,76 @@
 import { useState } from "react";
 import api from "../api";
+import { useToast, Toast } from "./Toast";
 
 function TaskForm() {
-  const [title, setTitle] = useState("");
+  const [title, setTitle]             = useState("");
   const [description, setDescription] = useState("");
+  const [priority, setPriority]       = useState("MEDIUM");
+  const [loading, setLoading]         = useState(false);
+  const { toast, showToast } = useToast();
 
   const createTask = () => {
-    api.post("/tasks", { title, description })
+    if (!title.trim()) {
+      showToast("Task title is required", "error");
+      return;
+    }
+    setLoading(true);
+    api.post("/tasks", { title, description,priority})
       .then(() => {
-        alert("Task created successfully");
-        setTitle("");
-        setDescription("");
-      });
+        showToast("Task created successfully!");
+        setTitle(""); setDescription(""); setPriority("MEDIUM");
+      })
+      .catch(() => showToast("Failed to create task", "error"))
+      .finally(() => setLoading(false));
   };
 
   return (
-    <div className="card shadow-lg">
-      <div className="card-body">
-        <h5 className="card-title mb-4">Create Task</h5>
+    <>
+      <div className="card" style={{ animationDelay: "0.07s" }}>
+        <div className="card-header">
+          <div className="card-icon icon-green">📋</div>
+          <span className="card-title">Create Task</span>
+        </div>
 
-        <input
-          className="form-control mb-3"
-          placeholder="Task title"
-          value={title}
-          onChange={e => setTitle(e.target.value)}
-        />
+        <div className="field">
+          <label>Task Title</label>
+          <input
+            type="text"
+            placeholder="e.g. Work on APIs"
+            value={title}
+            onChange={e => setTitle(e.target.value)}
+          />
+        </div>
 
-        <textarea
-          className="form-control mb-4"
-          placeholder="Task description"
-          rows="3"
-          value={description}
-          onChange={e => setDescription(e.target.value)}
-        />
+        <div className="field">
+          <label>Description</label>
+          <textarea
+            placeholder="Describe the task..."
+            value={description}
+            onChange={e => setDescription(e.target.value)}
+          />
+        </div>
 
-        <button className="btn btn-success w-100">
-          Create Task
+        <div className="field">
+          <label>Priority</label>
+          <select value={priority} onChange={e => setPriority(e.target.value)}>
+            <option value="HIGH">High</option>
+            <option value="MEDIUM">Medium</option>
+            <option value="LOW">Low</option>
+          </select>
+        </div>
+
+        <button
+          className="btn btn-green"
+          onClick={createTask}
+          disabled={loading}
+        >
+          {loading ? "Creating…" : "Create Task"}
         </button>
       </div>
-    </div>
+
+      <Toast toast={toast} />
+    </>
   );
 }
 
